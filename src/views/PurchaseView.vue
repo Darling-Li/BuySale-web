@@ -5,13 +5,13 @@
       <div class="record-toolbar-intro"><strong>采购账本</strong><span>双击任意单据查看完整入库明细</span></div>
       <UiField label="商品类型"><select v-model="filters.productType"><option value="">全部品类</option><option v-for="item in reference.productTypes" :key="item.value" :value="item.value">{{ item.label }}</option></select></UiField>
       <UiField label="仓库"><select v-model="filters.warehouseId"><option value="">全部仓库</option><option v-for="item in reference.warehouses" :key="item.id" :value="item.id">{{ item.name }}</option></select></UiField>
-      <UiField label="关键词"><input v-model.trim="filters.keyword" placeholder="商品、姓名、电话" @keyup.enter="loadPurchases" /></UiField>
-      <UiButton @click="loadPurchases"><Search :size="17" />查询</UiButton>
+      <UiField label="关键词"><input v-model.trim="filters.keyword" placeholder="商品、姓名、电话" @keyup.enter="searchPurchases" /></UiField>
+      <UiButton @click="searchPurchases"><Search :size="17" />查询</UiButton>
       <UiButton v-if="auth.isAdmin" variant="primary" @click="openCreate"><Plus :size="17" />新增采购</UiButton>
       <ResultMessage :error="!!listError">{{ listError || pageMessage }}</ResultMessage>
     </UiToolbar>
 
-    <DataTable title="采购记录" :tag="`${records.length} 张单据`" min-width="1280px">
+    <DataTable title="采购记录" :tag="`${pagination.total} 张单据`" min-width="1280px">
       <thead><tr><th>单号</th><th>日期</th><th>仓库</th><th>客户</th><th>电话</th><th>货品摘要</th><th>采购金额</th><th>抵扣欠款</th><th>应付现金</th><th>操作</th></tr></thead>
       <tbody>
         <tr v-if="records.length === 0"><td class="empty-row" colspan="10">暂无采购记录，可点击“新增采购”建立第一张入库单。</td></tr>
@@ -21,6 +21,7 @@
         </tr>
       </tbody>
     </DataTable>
+    <UiPagination :page="pagination.page" :total-pages="pagination.totalPages" :total="pagination.total" @change="changePage" />
 
     <RecordDialog v-if="detailVisible && selectedRecord" title="采购单详情" :subtitle="`采购单 #${selectedRecord.id} · ${selectedRecord.purchasedAt}`" folio="入" @close="closeDetails">
       <div class="record-detail">
@@ -96,6 +97,7 @@ import { convertedPricePerJin, convertedWeightJin, defaultUnit, fallbackUnitOpti
 const reference = useReferenceStore()
 const auth = useAuthStore()
 const records = ref([])
+const pagination = ref({ page: 1, size: 20, total: 0, totalPages: 0 })
 const saving = ref(false)
 const formVisible = ref(false)
 const detailVisible = ref(false)
@@ -154,7 +156,9 @@ function calculatedItemTotal(item) { return Math.round(Number(item.quantity || 0
 function itemTotal(item) { return item.manualAmount ? Number(item.totalAmount || 0) : calculatedItemTotal(item) }
 function syncItemAmount(item) { if (!item.manualAmount) item.totalAmount = calculatedItemTotal(item) }
 function resetForm() { const warehouseId = editingId.value ? form.value.warehouseId : form.value.warehouseId || reference.warehouses[0]?.id || ''; form.value = { ...defaultForm(), warehouseId }; purchaseItems.value = [defaultItem()]; error.value = ''; message.value = ''; unsettledHint.value = ''; unsettledSales.value = []; selectedSaleIds.value = []; existingOffsetAmount.value = 0 }
-async function loadPurchases() { listError.value = ''; try { records.value = await tradeApi.purchases(cleanParams(filters.value)) } catch (err) { listError.value = extractError(err) } }
+async function loadPurchases() { listError.value = ''; try { const result = await tradeApi.purchases({ ...cleanParams(filters.value), page: pagination.value.page, size: pagination.value.size }); records.value = result.items; pagination.value = { page: result.page, size: result.size, total: result.total, totalPages: result.totalPages } } catch (err) { listError.value = extractError(err) } }
+async function searchPurchases() { pagination.value.page = 1; await loadPurchases() }
+async function changePage(page) { pagination.value.page = page; await loadPurchases() }
 function openCreate() { editingId.value = null; resetForm(); formVisible.value = true }
 function closeForm() { if (saving.value) return; formVisible.value = false; editingId.value = null; resetForm() }
 async function openDetails(item) { selectedRecord.value = item; detailVisible.value = true; detailError.value = ''; try { selectedRecord.value = await tradeApi.purchase(item.id) } catch (err) { detailError.value = extractError(err) } }
@@ -173,7 +177,7 @@ function canSelectSale(item) { return Boolean(form.value.counterpartyPhone) && i
 function syncOffsetAmount() { const max = maxOffsetAmount.value; if (!selectedSaleIds.value.length || max <= 0) { form.value.offsetAmount = ''; return }; if (!form.value.offsetAmount || Number(form.value.offsetAmount) > max) form.value.offsetAmount = max }
 function clampOffsetAmount() { const max = maxOffsetAmount.value; if (!max) { form.value.offsetAmount = ''; return }; form.value.offsetAmount = Math.min(Math.max(Number(form.value.offsetAmount || 0), 0.01), max) }
 function purchasePayload() { return { warehouseId: Number(form.value.warehouseId), counterpartyName: form.value.counterpartyName, counterpartyPhone: form.value.counterpartyPhone, counterpartyProvince: form.value.counterpartyProvince, counterpartyCity: form.value.counterpartyCity, counterpartyCounty: form.value.counterpartyCounty, counterpartyAddressDetail: form.value.counterpartyAddressDetail, items: purchaseItems.value.map((item) => ({ productType: item.productType, productName: item.productName, quantity: item.quantity, unitName: item.unitName, unitToJin: item.unitToJin, unitPrice: itemUnitPrice(item), weightJin: itemWeight(item), pricePerJin: itemPricePerJin(item), totalAmount: itemTotal(item) })), purchasedAt: form.value.purchasedAt, saleOrderIds: editingId.value ? [] : selectedSaleIds.value, offsetAmount: editingId.value || !selectedSaleIds.value.length ? null : Number(form.value.offsetAmount), remark: form.value.remark } }
-async function submit() { saving.value = true; error.value = ''; message.value = ''; try { const id = editingId.value; if (id) await tradeApi.updatePurchase(id, purchasePayload()); else await tradeApi.createPurchase(purchasePayload()); pageMessage.value = id ? `采购单 #${id} 已修改` : '采购已保存，货品已入库'; formVisible.value = false; editingId.value = null; resetForm(); await Promise.all([loadPurchases(), reference.loadWarehouses()]) } catch (err) { error.value = extractError(err) } finally { saving.value = false } }
+async function submit() { saving.value = true; error.value = ''; message.value = ''; try { const id = editingId.value; if (id) await tradeApi.updatePurchase(id, purchasePayload()); else { await tradeApi.createPurchase(purchasePayload()); pagination.value.page = 1 } pageMessage.value = id ? `采购单 #${id} 已修改` : '采购已保存，货品已入库'; formVisible.value = false; editingId.value = null; resetForm(); await Promise.all([loadPurchases(), reference.loadWarehouses()]) } catch (err) { error.value = extractError(err) } finally { saving.value = false } }
 function itemSummary(items = []) { return items.map((item) => item.productName).join('、') || '-' }
 function purchaseAddress(item) { return [item.counterpartyProvince, item.counterpartyCity, item.counterpartyCounty, item.counterpartyAddressDetail].filter(Boolean).join('') || '-' }
 function settlementStatusVariant(status) { if (status === 'SETTLED') return ''; if (status === 'PARTIALLY_SETTLED') return 'amber'; return 'red' }

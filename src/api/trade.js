@@ -1,6 +1,10 @@
 import { http } from './http'
 
 export const tradeApi = {
+  login: (payload, adminDeviceToken) => http.post('/auth/login', payload, {
+    headers: adminDeviceToken ? { 'X-Admin-Device-Token': adminDeviceToken } : {}
+  }).then((res) => res.data),
+  logout: () => http.post('/auth/logout').then((res) => res.data),
   me: () => http.get('/auth/me').then((res) => res.data),
   auditLogs: () => http.get('/audit-logs').then((res) => res.data),
   productTypes: () => http.get('/reference/product-types').then((res) => res.data),

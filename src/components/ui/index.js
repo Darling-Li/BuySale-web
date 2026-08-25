@@ -7,6 +7,7 @@ import RecordDialog from './RecordDialog.vue'
 import UiButton from './UiButton.vue'
 import UiField from './UiField.vue'
 import UiPanel from './UiPanel.vue'
+import UiPagination from './UiPagination.vue'
 import UiTag from './UiTag.vue'
 import UiToolbar from './UiToolbar.vue'
 
@@ -20,6 +21,7 @@ const components = {
   UiButton,
   UiField,
   UiPanel,
+  UiPagination,
   UiTag,
   UiToolbar
 }

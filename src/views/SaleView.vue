@@ -5,13 +5,13 @@
       <div class="record-toolbar-intro"><strong>销售账本</strong><span>双击任意单据查看出库与结算详情</span></div>
       <UiField label="商品类型"><select v-model="filters.productType"><option value="">全部品类</option><option v-for="item in reference.productTypes" :key="item.value" :value="item.value">{{ item.label }}</option></select></UiField>
       <UiField label="仓库"><select v-model="filters.warehouseId"><option value="">全部仓库</option><option v-for="item in reference.warehouses" :key="item.id" :value="item.id">{{ item.name }}</option></select></UiField>
-      <UiField label="关键词"><input v-model.trim="filters.keyword" placeholder="商品、姓名、电话" @keyup.enter="loadSales" /></UiField>
-      <UiButton @click="loadSales"><Search :size="17" />查询</UiButton>
+      <UiField label="关键词"><input v-model.trim="filters.keyword" placeholder="商品、姓名、电话" @keyup.enter="searchSales" /></UiField>
+      <UiButton @click="searchSales"><Search :size="17" />查询</UiButton>
       <UiButton v-if="auth.isAdmin" variant="primary" @click="openCreate"><Plus :size="17" />新增销售</UiButton>
       <ResultMessage :error="!!listError">{{ listError || pageMessage }}</ResultMessage>
     </UiToolbar>
 
-    <DataTable title="销售记录" :tag="`${records.length} 张单据`" min-width="1400px">
+    <DataTable title="销售记录" :tag="`${pagination.total} 张单据`" min-width="1400px">
       <thead><tr><th>单号</th><th>日期</th><th>仓库</th><th>客户类型</th><th>客户</th><th>电话</th><th>货品摘要</th><th>销售金额</th><th>已结算</th><th>未结算</th><th>状态</th><th>操作</th></tr></thead>
       <tbody>
         <tr v-if="records.length === 0"><td class="empty-row" colspan="12">暂无销售记录，可点击“新增销售”建立第一张出库单。</td></tr>
@@ -21,6 +21,7 @@
         </tr>
       </tbody>
     </DataTable>
+    <UiPagination :page="pagination.page" :total-pages="pagination.totalPages" :total="pagination.total" @change="changePage" />
 
     <RecordDialog v-if="detailVisible && selectedRecord" title="销售单详情" :subtitle="`销售单 #${selectedRecord.id} · ${selectedRecord.soldAt}`" folio="出" @close="closeDetails">
       <div class="record-detail">
@@ -81,6 +82,7 @@ import { convertedPricePerJin, convertedWeightJin, defaultUnit, fallbackUnitOpti
 const reference = useReferenceStore()
 const auth = useAuthStore()
 const records = ref([])
+const pagination = ref({ page: 1, size: 20, total: 0, totalPages: 0 })
 const inventoryOptions = ref([])
 const saving = ref(false)
 const formVisible = ref(false)
@@ -141,7 +143,9 @@ function applyPersonalCustomerProfile(profile) { if (!profile) return; form.valu
 async function fillPersonalCustomerProfileByName() { if (form.value.buyerType !== 'PERSONAL' || !form.value.buyerName) return; const customer = reference.customerCompanies.find((item) => item.customerType === 'PERSONAL' && item.companyName === form.value.buyerName); if (customer) { applyPersonalCustomerProfile({ buyerName: customer.companyName, buyerContactName: customer.contactName, buyerPhone: customer.contactPhone, buyerAddressDetail: customer.address }); return }; try { applyPersonalCustomerProfile(await tradeApi.saleCustomerProfile({ name: form.value.buyerName })) } catch (err) { error.value = extractError(err) } }
 async function fillPersonalCustomerProfileByPhone() { if (form.value.buyerType !== 'PERSONAL' || !form.value.buyerPhone) return; try { applyPersonalCustomerProfile(await tradeApi.saleCustomerProfile({ phone: form.value.buyerPhone })) } catch (err) { error.value = extractError(err) } }
 async function resetForm() { closeBatchPicker(); const warehouseId = form.value.warehouseId || reference.warehouses[0]?.id || ''; form.value = { ...defaultForm(), warehouseId }; saleItems.value = [defaultItem()]; error.value = ''; message.value = ''; existingSettledAmount.value = 0; await loadInventoryOptions() }
-async function loadSales() { listError.value = ''; try { records.value = await tradeApi.sales(cleanParams(filters.value)) } catch (err) { listError.value = extractError(err) } }
+async function loadSales() { listError.value = ''; try { const result = await tradeApi.sales({ ...cleanParams(filters.value), page: pagination.value.page, size: pagination.value.size }); records.value = result.items; pagination.value = { page: result.page, size: result.size, total: result.total, totalPages: result.totalPages } } catch (err) { listError.value = extractError(err) } }
+async function searchSales() { pagination.value.page = 1; await loadSales() }
+async function changePage(page) { pagination.value.page = page; await loadSales() }
 async function openCreate() { editingId.value = null; await resetForm(); formVisible.value = true }
 async function closeForm() { if (saving.value) return; formVisible.value = false; editingId.value = null; await resetForm() }
 async function openDetails(item) { selectedRecord.value = item; detailVisible.value = true; detailError.value = ''; try { selectedRecord.value = await tradeApi.sale(item.id) } catch (err) { detailError.value = extractError(err) } }
@@ -153,7 +157,7 @@ function startSettlement(item) { settlementForm.value = { saleId: item.id, saleL
 function settleFromDetails() { const record = selectedRecord.value; closeDetails(); if (record) startSettlement(record) }
 function resetSettlement() { settlementForm.value = defaultSettlementForm(); settlementError.value = ''; settlementMessage.value = '' }
 function salePayload() { const { customerCompanyId: _customerCompanyId, ...payload } = form.value; return { ...payload, warehouseId: Number(payload.warehouseId), items: saleItems.value.map((item) => ({ productType: item.productType, inventoryItemId: item.productType === 'OTHER' ? null : Number(item.inventoryItemId), productName: item.productName, quantity: item.quantity, unitName: item.unitName, unitToJin: item.unitToJin, unitPrice: item.unitPrice, weightJin: itemWeight(item), pricePerJin: itemPricePerJin(item), totalAmount: itemTotal(item) })) } }
-async function submit() { saving.value = true; error.value = ''; message.value = ''; try { const id = editingId.value; if (id) await tradeApi.updateSale(id, salePayload()); else await tradeApi.createSale(salePayload()); pageMessage.value = id ? `销售单 #${id} 已修改` : '销售已保存，货品已出库'; formVisible.value = false; editingId.value = null; await resetForm(); await Promise.all([loadSales(), loadInventoryOptions()]) } catch (err) { error.value = extractError(err) } finally { saving.value = false } }
+async function submit() { saving.value = true; error.value = ''; message.value = ''; try { const id = editingId.value; if (id) await tradeApi.updateSale(id, salePayload()); else { await tradeApi.createSale(salePayload()); pagination.value.page = 1 } pageMessage.value = id ? `销售单 #${id} 已修改` : '销售已保存，货品已出库'; formVisible.value = false; editingId.value = null; await resetForm(); await Promise.all([loadSales(), loadInventoryOptions()]) } catch (err) { error.value = extractError(err) } finally { saving.value = false } }
 async function submitSettlement() { settlementSaving.value = true; settlementError.value = ''; settlementMessage.value = ''; try { const updated = await tradeApi.createSaleSettlement(settlementForm.value.saleId, { amount: settlementForm.value.amount, channel: settlementForm.value.channel, settledAt: settlementForm.value.settledAt, remark: settlementForm.value.remark }); const index = records.value.findIndex((item) => item.id === updated.id); if (index >= 0) records.value[index] = updated; pageMessage.value = `销售单 #${updated.id} 已登记结账`; resetSettlement() } catch (err) { settlementError.value = extractError(err) } finally { settlementSaving.value = false } }
 function nowDateTimeLocal() { const date = new Date(); date.setMinutes(date.getMinutes() - date.getTimezoneOffset()); return date.toISOString().slice(0, 16) }
 function itemSummary(items = []) { return items.map((item) => item.productName).join('、') || '-' }

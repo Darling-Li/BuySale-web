@@ -94,8 +94,8 @@ const todayLabel = new Intl.DateTimeFormat('zh-CN', {
   weekday: 'short'
 }).format(new Date())
 
-function logout() {
-  auth.logout()
-  router.push('/login')
+async function logout() {
+  await auth.logout()
+  await router.push('/login')
 }
 </script>

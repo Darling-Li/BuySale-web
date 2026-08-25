@@ -59,7 +59,7 @@ const route = useRoute()
 const router = useRouter()
 const username = ref('admin')
 const password = ref('admin123')
-const adminDeviceToken = ref(localStorage.getItem('rice_trade_admin_device_token') || '')
+const adminDeviceToken = ref('')
 const loading = ref(false)
 const error = ref('')
 
@@ -67,22 +67,13 @@ async function submit() {
   loading.value = true
   error.value = ''
   try {
-    saveAdminDeviceToken()
-    await auth.login(username.value, password.value)
+    await auth.login(username.value, password.value, adminDeviceToken.value)
     await router.push(route.query.redirect || '/dashboard')
   } catch (err) {
-    auth.logout()
+    auth.markGuest()
     error.value = extractError(err)
   } finally {
     loading.value = false
-  }
-}
-
-function saveAdminDeviceToken() {
-  if (adminDeviceToken.value) {
-    localStorage.setItem('rice_trade_admin_device_token', adminDeviceToken.value)
-  } else {
-    localStorage.removeItem('rice_trade_admin_device_token')
   }
 }
 </script>

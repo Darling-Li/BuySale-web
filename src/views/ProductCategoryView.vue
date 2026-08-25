@@ -236,7 +236,6 @@ import { Boxes, Eye, EyeOff, Pencil, Plus, RotateCcw, Save, Tags, Trash2, Users 
 import { tradeApi } from '../api/trade'
 import { useAuthStore } from '../stores/auth'
 import { useReferenceStore } from '../stores/reference'
-import { getBrowserCache, ONE_DAY_MS, setBrowserCache } from '../utils/browserCache'
 import { dateTime, extractError, number } from '../utils/format'
 
 const FormActions = {
@@ -437,25 +436,12 @@ async function loadModule(key) {
 }
 
 async function loadCachedList(key, request) {
-  const cached = getBrowserCache(cacheKey(key))
-  if (Array.isArray(cached)) return cached
-
-  const data = await request()
-  setBrowserCache(cacheKey(key), data, ONE_DAY_MS)
-  return data
-}
-
-function cacheKey(key) {
-  if (key === 'users') {
-    return `base-data:users:${auth.user?.username || 'admin'}`
-  }
-  return `base-data:${key}`
+  return request()
 }
 
 function updateCachedList(key, target, nextItems) {
   target.value = nextItems
   loadedModules.add(key)
-  setBrowserCache(cacheKey(key), nextItems, ONE_DAY_MS)
 }
 
 function upsertItem(items, saved, sorter) {

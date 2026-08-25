@@ -874,6 +874,20 @@ body.record-dialog-open {
   gap: 14px;
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.pagination > div {
+  display: flex;
+  gap: 8px;
+}
+
 .record-toolbar-intro {
   display: grid;
   gap: 3px;
