@@ -21,7 +21,7 @@
           <th>仓库</th>
           <th>客户</th>
           <th>电话</th>
-          <th>重量</th>
+          <th>数量 / 重量</th>
           <th>单价</th>
           <th>金额</th>
           <th>结账金额</th>
@@ -46,8 +46,9 @@
           <td>{{ item.warehouseName }}</td>
           <td>{{ item.contactName }}</td>
           <td>{{ item.contactPhone || '-' }}</td>
-          <td>{{ number(item.quantity || item.weightJin) }} {{ item.unitName || '斤' }}</td>
-          <td>¥{{ money(item.unitPrice || item.pricePerJin) }} / {{ item.unitName || '斤' }}</td>
+          <td>{{ number(item.quantity ?? item.weightJin) }} {{ item.unitName }}</td>
+          <td v-if="item.unitPrice != null || item.pricePerJin != null">¥{{ money(item.unitPrice ?? item.pricePerJin) }} / {{ item.unitName }}</td>
+          <td v-else>—</td>
           <td>¥{{ money(item.totalAmount) }}</td>
           <td>
             <span v-if="item.businessType === 'SALE'">¥{{ money(item.settledAmount) }}</span>

@@ -87,7 +87,7 @@
         </tr>
       </thead>
       <tbody>
-        <tr v-for="item in items" :key="item.month">
+        <tr v-for="item in detailItems" :key="item.month">
           <td>{{ item.month }}月</td>
           <td>{{ number(item.purchaseWeightJin) }} 斤</td>
           <td>¥{{ money(item.purchaseAmount) }}</td>
@@ -125,6 +125,7 @@ let rateChart = null
 
 const yearOptions = Array.from({ length: 6 }, (_, index) => currentYear - 3 + index)
 const items = computed(() => trend.value?.items || [])
+const detailItems = computed(() => [...items.value].sort((a, b) => b.month - a.month))
 const statusText = computed(() => (loading.value ? '加载中...' : ''))
 const productTypeLabel = computed(() => {
   if (!productType.value) return '全部品类'

@@ -585,31 +585,6 @@ a {
   gap: 14px 12px;
 }
 
-.address-detail-row,
-.scan-input-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 8px;
-}
-
-.address-message {
-  grid-column: 1 / -1;
-}
-
-.scan-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hidden-file {
-  display: none;
-}
-
-.scan-message {
-  min-width: 160px;
-}
-
 .password-input-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 40px;
@@ -1969,17 +1944,6 @@ tbody tr:hover {
   .field.wide,
   .field.full {
     grid-column: 1;
-  }
-
-  .address-detail-row,
-  .scan-input-row {
-    grid-template-columns: 1fr;
-  }
-
-  .address-detail-row .btn,
-  .scan-row,
-  .scan-row .btn {
-    width: 100%;
   }
 
   .panel-title {

@@ -37,16 +37,13 @@
         <UiField label="种类名称">
           <input v-model.trim="categoryForm.name" required placeholder="如：小麦" />
         </UiField>
-        <UiField label="排序">
-          <input v-model.number="categoryForm.sortOrder" type="number" step="1" />
-        </UiField>
         <UiField label="状态">
           <select v-model="categoryForm.enabled">
             <option :value="true">启用</option>
             <option :value="false">禁用</option>
           </select>
         </UiField>
-        <UiField label="备注" wide>
+        <UiField label="备注">
           <input v-model.trim="categoryForm.remark" />
         </UiField>
       </div>
@@ -61,16 +58,13 @@
         <UiField label="每单位折合斤">
           <input v-model.number="unitForm.unitToJin" type="number" min="0.0001" step="0.0001" required />
         </UiField>
-        <UiField label="排序">
-          <input v-model.number="unitForm.sortOrder" type="number" step="1" />
-        </UiField>
         <UiField label="状态">
           <select v-model="unitForm.enabled">
             <option :value="true">启用</option>
             <option :value="false">禁用</option>
           </select>
         </UiField>
-        <UiField label="备注" wide>
+        <UiField label="备注">
           <input v-model.trim="unitForm.remark" />
         </UiField>
       </div>
@@ -121,14 +115,13 @@
       <FormActions :saving="saving" :editing="!!userEditingId" @cancel="closeForm" />
     </UiPanel>
 
-    <DataTable v-if="activeModule === 'categories'" title="种类管理" :tag="`${categories.length} 个`" min-width="920px">
+    <DataTable v-if="activeModule === 'categories'" title="种类管理" :tag="`${categories.length} 个`" min-width="840px">
       <thead>
         <tr>
           <th v-if="auth.isAdmin"><input type="checkbox" :checked="allSelected" @change="toggleAll($event.target.checked)" /></th>
           <th>编码</th>
           <th>名称</th>
           <th>类型</th>
-          <th>排序</th>
           <th>状态</th>
           <th>备注</th>
           <th>更新时间</th>
@@ -137,14 +130,13 @@
       </thead>
       <tbody>
         <tr v-if="categories.length === 0">
-          <td class="empty-row" :colspan="auth.isAdmin ? 9 : 8">暂无种类</td>
+          <td class="empty-row" :colspan="auth.isAdmin ? 8 : 6">暂无种类</td>
         </tr>
         <tr v-for="item in categories" :key="item.id">
           <td v-if="auth.isAdmin"><input v-model="selectedIds" type="checkbox" :value="item.id" /></td>
           <td>{{ item.code }}</td>
           <td>{{ item.name }}</td>
           <td><UiTag :variant="item.systemBuiltin ? 'blue' : ''">{{ item.systemBuiltin ? '系统默认' : '自定义' }}</UiTag></td>
-          <td>{{ item.sortOrder }}</td>
           <td><UiTag :variant="item.enabled ? '' : 'red'">{{ item.enabled ? '启用' : '禁用' }}</UiTag></td>
           <td>{{ item.remark || '-' }}</td>
           <td>{{ dateTime(item.updatedAt) }}</td>
@@ -158,14 +150,13 @@
       </tbody>
     </DataTable>
 
-    <DataTable v-if="activeModule === 'units'" title="单位管理" :tag="`${units.length} 个`" min-width="900px">
+    <DataTable v-if="activeModule === 'units'" title="单位管理" :tag="`${units.length} 个`" min-width="820px">
       <thead>
         <tr>
           <th v-if="auth.isAdmin"><input type="checkbox" :checked="allSelected" @change="toggleAll($event.target.checked)" /></th>
           <th>单位</th>
           <th>每单位折合斤</th>
           <th>类型</th>
-          <th>排序</th>
           <th>状态</th>
           <th>备注</th>
           <th>更新时间</th>
@@ -174,14 +165,13 @@
       </thead>
       <tbody>
         <tr v-if="units.length === 0">
-          <td class="empty-row" :colspan="auth.isAdmin ? 9 : 8">暂无单位</td>
+          <td class="empty-row" :colspan="auth.isAdmin ? 8 : 6">暂无单位</td>
         </tr>
         <tr v-for="item in units" :key="item.id">
           <td v-if="auth.isAdmin"><input v-model="selectedIds" type="checkbox" :value="item.id" /></td>
           <td>{{ item.name }}</td>
           <td>{{ number(item.unitToJin, 4) }}</td>
           <td><UiTag :variant="item.systemBuiltin ? 'blue' : ''">{{ item.systemBuiltin ? '系统默认' : '自定义' }}</UiTag></td>
-          <td>{{ item.sortOrder }}</td>
           <td><UiTag :variant="item.enabled ? '' : 'red'">{{ item.enabled ? '启用' : '禁用' }}</UiTag></td>
           <td>{{ item.remark || '-' }}</td>
           <td>{{ dateTime(item.updatedAt) }}</td>
@@ -296,11 +286,11 @@ const activeModuleLabel = computed(() => moduleOptions.find((item) => item.key =
 const allSelected = computed(() => currentItems.value.length > 0 && selectedIds.value.length === currentItems.value.length)
 
 function defaultCategoryForm() {
-  return { code: '', name: '', sortOrder: 0, enabled: true, remark: '' }
+  return { code: '', name: '', enabled: true, remark: '' }
 }
 
 function defaultUnitForm() {
-  return { name: '', unitToJin: '', sortOrder: 0, enabled: true, remark: '' }
+  return { name: '', unitToJin: '', enabled: true, remark: '' }
 }
 
 function defaultUserForm() {

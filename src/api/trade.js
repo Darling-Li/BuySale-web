@@ -48,6 +48,5 @@ export const tradeApi = {
   saleCustomerProfile: (params) => http.get('/sales/customer-profile', { params }).then((res) => res.data),
   phoneTransactions: (params) => http.get('/phone-transactions', { params }).then((res) => res.data),
   inventory: (params) => http.get('/inventory', { params }).then((res) => res.data),
-  monthlyTrend: (params) => http.get('/dashboard/monthly-trend', { params }).then((res) => res.data),
-  reverseGeocode: (params) => http.get('/location/reverse-geocode', { params }).then((res) => res.data)
+  monthlyTrend: (params) => http.get('/dashboard/monthly-trend', { params }).then((res) => res.data)
 }
